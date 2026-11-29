@@ -4,7 +4,11 @@ set -o errexit
 
 echo "===> Installing Python dependencies..."
 python -m pip install --upgrade pip
-pip install -r backend/requirements.txt
+if [ -f "requirements.txt" ]; then
+    pip install -r requirements.txt
+elif [ -f "backend/requirements.txt" ]; then
+    pip install -r backend/requirements.txt
+fi
 
 echo "===> Building React Frontend..."
 cd frontend

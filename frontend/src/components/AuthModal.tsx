@@ -130,6 +130,34 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSuccess }) => {
               : "Don't have an account? Register"}
           </button>
         </div>
+
+        {!isRegister && (
+          <div className="mt-6 pt-4 border-t border-[#E2E2E5] dark:border-[#2A2A2E] text-center">
+            <p className="text-[11px] text-[#8A8A92] mb-2 font-medium">Quick Demo Accounts</p>
+            <div className="flex gap-2 justify-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setEmail('alex@room.app');
+                  setPassword('Password123!');
+                }}
+                className="px-2.5 py-1 text-[11px] rounded bg-[#F7F7F8] dark:bg-[#161618] border border-[#E2E2E5] dark:border-[#2A2A2E] text-[#4A4A50] dark:text-[#ECECEE] hover:border-[#1F1F23] dark:hover:border-[#ECECEE] transition-colors cursor-pointer"
+              >
+                Alex (Manager)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEmail('sam@room.app');
+                  setPassword('Password123!');
+                }}
+                className="px-2.5 py-1 text-[11px] rounded bg-[#F7F7F8] dark:bg-[#161618] border border-[#E2E2E5] dark:border-[#2A2A2E] text-[#4A4A50] dark:text-[#ECECEE] hover:border-[#1F1F23] dark:hover:border-[#ECECEE] transition-colors cursor-pointer"
+              >
+                Sam (Checker)
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
