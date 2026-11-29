@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-page: #F7F7F8;
+    --bg-surface: #FFFFFF;
+    --bg-bubble-recv: #EFEFF1;
+    --border-hairline: #E2E2E5;
+    --text-placeholder: #A7A7AE;
+    --text-muted: #8A8A92;
+    --text-body: #4A4A50;
+    --text-heading: #1F1F23;
+  }
+
+  .dark {
+    --bg-page: #161618;
+    --bg-surface: #1F1F23;
+    --bg-bubble-recv: #28282D;
+    --border-hairline: #2A2A2E;
+    --text-placeholder: #64646E;
+    --text-muted: #8A8A92;
+    --text-body: #C2C2C8;
+    --text-heading: #ECECEE;
+  }
+
+  body {
+    background-color: var(--bg-page);
+    color: var(--text-body);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Geist", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Custom scrollbars that stay quiet */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #E2E2E5;
+  border-radius: 4px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #2A2A2E;
+}
