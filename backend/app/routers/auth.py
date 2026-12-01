@@ -39,7 +39,7 @@ async def register(
         value=token,
         httponly=True,
         samesite="lax",
-        secure=False,  # Set to True in HTTPS production
+        secure=settings.is_production,
         max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
     )
     return user
@@ -64,14 +64,19 @@ async def login(
         value=token,
         httponly=True,
         samesite="lax",
-        secure=False,
+        secure=settings.is_production,
         max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
     )
     return user
 
 @router.post("/logout")
 async def logout(response: Response):
-    response.delete_cookie(settings.COOKIE_NAME)
+    response.delete_cookie(
+        key=settings.COOKIE_NAME,
+        httponly=True,
+        samesite="lax",
+        secure=settings.is_production,
+    )
     return {"message": "Successfully logged out"}
 
 @router.get("/me", response_model=AuthStatus)

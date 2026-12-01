@@ -41,6 +41,7 @@ class RoomMember(Base):
 
     __table_args__ = (
         UniqueConstraint("room_id", "user_id", name="uq_room_user"),
+        UniqueConstraint("room_id", "role", name="uq_room_role"),
     )
 
 class RoomInvite(Base):
@@ -53,6 +54,7 @@ class RoomInvite(Base):
     expires_at = Column(DateTime(timezone=True), nullable=False)
     used_by = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     used_at = Column(DateTime(timezone=True), nullable=True)
+    revoked_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now)
 
     room = relationship("Room", back_populates="invites")

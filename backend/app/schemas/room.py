@@ -52,6 +52,7 @@ class RoomInviteResponse(BaseModel):
     expires_at: datetime
     is_expired: bool
     used_at: Optional[datetime]
+    revoked_at: Optional[datetime] = None
     invite_url: str
 
 class InviteDetailsResponse(BaseModel):
@@ -60,3 +61,5 @@ class InviteDetailsResponse(BaseModel):
     role: RoomRole
     expires_at: datetime
     is_valid: bool
+    status: str = "VALID"
+    reason: Optional[str] = None

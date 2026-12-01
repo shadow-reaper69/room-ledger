@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
@@ -23,7 +24,9 @@
     --text-heading: #ECECEE;
   }
 
+  html,
   body {
+    overflow-x: hidden;
     background-color: var(--bg-page);
     color: var(--text-body);
     font-family: -apple-system, BlinkMacSystemFont, "Inter", "Geist", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -37,6 +40,10 @@
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* Custom scrollbars that stay quiet */

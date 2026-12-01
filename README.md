@@ -51,22 +51,26 @@ If creating a standalone Web Service on Render:
 3. **Build Command**: `./build.sh`
 4. **Start Command**: `uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT`
 5. **Environment Variables**:
+   - `ENV`: `production` (required in production — enables `Secure` cookies, disables `/api/dev/seed`, and enforces a non-default `SECRET_KEY`).
    - `DATABASE_URL`: Your PostgreSQL connection string (Render auto-injects from PostgreSQL database).
-   - `SECRET_KEY`: A random secret string (e.g., generated in Render).
+   - `SECRET_KEY`: A random secret string (e.g., generated in Render). Refuses to start in production if missing or equal to the dev default.
    - `STORAGE_TYPE`: `local` (or `s3` for AWS/Cloudflare R2).
 
 ---
 
-## Dev Seed & Demo Accounts
+## Security & Account Notes
 
-The database comes pre-seeded with test users:
+- **Strictly 2 Members per Room**: Enforced at the API layer (`FOR UPDATE` row lock) and database schema level (`uq_room_role` unique constraint).
+- **Password Recovery**: Room intentionally has **no** automated email / "Forgot password" reset flow. Passwords are hashed with Argon2id; if someone loses access, the host administrator must reset it or they can register a new account.
+
+---
+
+## Dev Seed (Development Only)
+
+When `ENV` is not `production`, you can load sample data locally by sending a `POST` request to `/api/dev/seed` (disabled with `404` when `ENV=production`):
 - **Manager**: `alex@room.app` / `Password123!`
 - **Checker**: `sam@room.app` / `Password123!`
 - **Room**: "Flat 402, Indiranagar"
-
-On the login screen, click the **Alex (Manager)** or **Sam (Checker)** chips to test instantly.
-
-To re-seed test data at any time, send a POST request to `/api/dev/seed`.
 
 ---
 
@@ -108,12 +112,17 @@ Run the test suite verifying balance math, role permissions, room isolation, ima
 .\venv\Scripts\pytest backend/tests/ -v
 ```
 
-All 8 integration test suites passing:
+All 13 integration tests passing (`backend/tests/`):
 1. `test_auth_and_rooms` — Registration, login, room creation, single-use 72h invite, and 2-person limit.
 2. `test_entries_and_balance_math` — Manager expense/income creation, dynamic integer paise math, Checker write block (403), edit versioning, and soft-delete with reason.
 3. `test_image_receipt_upload_and_security` — EXIF stripping, thumbnail generation, and multi-tenant room isolation.
 4. `test_seen_question_answer_flow` — `New` → `Seen`, question asking, answering, and status reset on edit.
 5. `test_chat_with_entry_ref_and_reply` — Message thread, replies, and entry card anchoring.
 6. `test_reports_and_csv_export` — Monthly cash flow aggregation, category spending proportions, and CSV export.
-7. `test_timeline_stream_and_idempotency` — Unified timeline feed, item idempotency, and status updates.
+7. `test_timeline_stream_and_idempotency` — Unified timeline feed, item idempotency, single-item fetch, `after_item_id` polling, and status updates.
 8. `test_timeline_keyset_pagination_and_filters` — Keyset cursor pagination and filter chips (`all`, `entries`, `needs_reply`).
+9. `test_logged_out_friend_registers_and_joins_as_checker` — Unauthenticated friend inspects invite, registers, auto-joins as Checker, and adds `joined` system line.
+10. `test_registered_user_with_unrelated_room_joins_and_orders_rooms` — Multi-room user joins invited room and sees rooms ordered most recently joined first.
+11. `test_invite_error_states_and_concurrency_guard` — Distinct errors for revoked, expired, reused, already-member, full, and concurrent simultaneous joins.
+12. `test_dev_seed_disabled_and_secret_key_enforced_in_production` — Production startup refuses default `SECRET_KEY` and `/api/dev/seed` returns 404.
+13. `test_checker_cannot_create_edit_or_hide_entries_on_any_endpoint` — Checker blocked (403) across create, edit, hide/delete, category, and invite endpoints.

@@ -3,6 +3,7 @@ from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+DEFAULT_SECRET_KEY = "room-super-secret-production-quality-key-2026"
 
 def get_database_url() -> str:
     raw_url = os.getenv("DATABASE_URL", f"sqlite+aiosqlite:///{BASE_DIR}/room.db")
@@ -14,12 +15,13 @@ def get_database_url() -> str:
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "Room"
+    ENV: str = os.getenv("ENV", "development")
     DATABASE_URL: str = get_database_url()
-    SECRET_KEY: str = os.getenv("SECRET_KEY", "room-super-secret-production-quality-key-2026")
+    SECRET_KEY: str = os.getenv("SECRET_KEY", DEFAULT_SECRET_KEY)
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
     COOKIE_NAME: str = "room_session"
-    
+
     # Storage settings
     STORAGE_TYPE: str = os.getenv("STORAGE_TYPE", "local")  # "local" or "s3"
     LOCAL_UPLOAD_DIR: Path = BASE_DIR / "uploads"
@@ -36,6 +38,17 @@ class Settings(BaseSettings):
     FRONTEND_DIST_DIR: Path = BASE_DIR.parent / "frontend" / "dist"
 
     model_config = SettingsConfigDict(env_file=".env", extra="allow")
+
+    @property
+    def is_production(self) -> bool:
+        return self.ENV.strip().lower() == "production"
+
+def validate_production_settings(cfg: Settings) -> None:
+    if cfg.is_production:
+        if not cfg.SECRET_KEY or cfg.SECRET_KEY.strip() == "" or cfg.SECRET_KEY == DEFAULT_SECRET_KEY:
+            raise RuntimeError(
+                "Refusing to start in production without a secure custom SECRET_KEY."
+            )
 
 settings = Settings()
 settings.LOCAL_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)

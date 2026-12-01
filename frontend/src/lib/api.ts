@@ -18,7 +18,13 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     let errorMsg = 'An error occurred';
     try {
       const errorData = await res.json();
-      errorMsg = errorData.detail || errorData.message || errorMsg;
+      if (typeof errorData.detail === 'string') {
+        errorMsg = errorData.detail;
+      } else if (Array.isArray(errorData.detail) && errorData.detail[0]?.msg) {
+        errorMsg = errorData.detail[0].msg;
+      } else if (errorData.message) {
+        errorMsg = errorData.message;
+      }
     } catch {
       errorMsg = res.statusText || errorMsg;
     }
@@ -29,6 +35,10 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  async health(): Promise<{ status: string; app: string; tagline: string }> {
+    return request<{ status: string; app: string; tagline: string }>('/api/health');
+  },
+
   // Auth
   async register(data: { email: string; password: string; full_name: string }): Promise<User> {
     return request<User>('/api/auth/register', {
@@ -68,8 +78,9 @@ export const api = {
     return request<Room>(`/api/rooms/${roomId}`);
   },
 
-  async createInvite(roomId: string): Promise<RoomInvite> {
-    return request<RoomInvite>(`/api/rooms/${roomId}/invites`, {
+  async createInvite(roomId: string, regenerate = false): Promise<RoomInvite> {
+    const q = regenerate ? '?regenerate=true' : '';
+    return request<RoomInvite>(`/api/rooms/${roomId}/invites${q}`, {
       method: 'POST',
     });
   },
@@ -87,6 +98,10 @@ export const api = {
   // Entries & Balance
   async getBalance(roomId: string): Promise<BalanceSummary> {
     return request<BalanceSummary>(`/api/rooms/${roomId}/balance`);
+  },
+
+  async getEntry(roomId: string, entryId: string): Promise<Entry> {
+    return request<Entry>(`/api/rooms/${roomId}/entries/${entryId}`);
   },
 
   async listEntries(
@@ -240,6 +255,7 @@ export const api = {
       limit?: number;
       before_created_at?: string;
       before_id?: string;
+      after_item_id?: string;
       filter?: 'ALL' | 'ENTRIES' | 'NEEDS_REPLY';
     }
   ): Promise<TimelineFeed> {
@@ -247,10 +263,15 @@ export const api = {
     if (params?.limit) sp.set('limit', params.limit.toString());
     if (params?.before_created_at) sp.set('before_created_at', params.before_created_at);
     if (params?.before_id) sp.set('before_id', params.before_id);
+    if (params?.after_item_id) sp.set('after_item_id', params.after_item_id);
     if (params?.filter) sp.set('filter', params.filter);
 
     const query = sp.toString();
     return request<TimelineFeed>(`/api/rooms/${roomId}/timeline${query ? `?${query}` : ''}`);
+  },
+
+  async getTimelineItem(roomId: string, itemId: string): Promise<TimelineItem> {
+    return request<TimelineItem>(`/api/rooms/${roomId}/timeline/items/${itemId}`);
   },
 
   async postTimelineMessage(

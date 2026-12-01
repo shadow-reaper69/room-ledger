@@ -30,7 +30,7 @@ export const MediaGalleryView: React.FC<MediaGalleryViewProps> = ({ roomId }) =>
   }, [roomId, filterSource]);
 
   return (
-    <div className="flex-1 pb-24 max-w-2xl mx-auto w-full px-4 py-4">
+    <div className="flex-1 min-h-0 overflow-y-auto pb-8 max-w-2xl mx-auto w-full px-4 py-4">
       {/* Filter Tabs */}
       <div className="flex items-center gap-1.5 mb-5 p-1 bg-white dark:bg-[#1F1F23] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-lg w-fit">
         <button

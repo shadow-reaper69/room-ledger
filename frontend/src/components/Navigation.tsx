@@ -22,16 +22,17 @@ export const Navigation: React.FC<NavigationProps> = ({
 
   return (
     <>
-      {/* Mobile Bottom Tab Bar */}
-      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#1F1F23]/95 backdrop-blur-xs border-t border-[#E2E2E5] dark:border-[#2A2A2E] px-2 py-1.5 flex items-center justify-around">
+      {/* Mobile Bottom Tab Bar with safe-area padding and >=44px touch targets */}
+      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#1F1F23]/95 backdrop-blur-xs border-t border-[#E2E2E5] dark:border-[#2A2A2E] px-2 pt-1 pb-safe flex items-center justify-around">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
           return (
             <button
               key={item.id}
+              type="button"
               onClick={() => onTabChange(item.id)}
-              className={`flex flex-col items-center gap-1 py-1 px-4 rounded-lg relative transition-colors ${
+              className={`min-h-[48px] min-w-[64px] flex flex-col items-center justify-center gap-0.5 px-4 rounded-lg relative transition-colors ${
                 isActive
                   ? 'text-[#1F1F23] dark:text-[#ECECEE]'
                   : 'text-[#8A8A92] hover:text-[#4A4A50] dark:hover:text-[#A7A7AE]'
@@ -53,15 +54,16 @@ export const Navigation: React.FC<NavigationProps> = ({
 
       {/* Desktop Centered Sub-Nav pill bar */}
       <div className="hidden sm:block border-b border-[#E2E2E5] dark:border-[#2A2A2E] bg-white dark:bg-[#1F1F23]">
-        <div className="max-w-2xl mx-auto flex items-center gap-1 px-4 py-2">
+        <div className="max-w-2xl mx-auto flex items-center gap-1 px-4 py-1.5">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
             return (
               <button
                 key={item.id}
+                type="button"
                 onClick={() => onTabChange(item.id)}
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs transition-colors ${
+                className={`min-h-[40px] flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs transition-colors ${
                   isActive
                     ? 'bg-[#F7F7F8] dark:bg-[#28282D] text-[#1F1F23] dark:text-[#ECECEE] font-medium'
                     : 'text-[#8A8A92] hover:text-[#1F1F23] dark:hover:text-[#ECECEE]'

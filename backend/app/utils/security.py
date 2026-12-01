@@ -35,6 +35,8 @@ def decode_access_token(token: str) -> Optional[Dict[str, Any]]:
     except jwt.PyJWTError:
         return None
 
+INVITE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
 def generate_invite_code() -> str:
-    # 24 chars URL-safe random string
-    return secrets.token_urlsafe(18)
+    # 8-character unambiguous uppercase alphanumeric code
+    return "".join(secrets.choice(INVITE_ALPHABET) for _ in range(8))

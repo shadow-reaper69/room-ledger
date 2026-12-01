@@ -14,7 +14,7 @@ interface EntryDetailModalProps {
   userRole: RoomRole;
   isOpen: boolean;
   onClose: () => void;
-  onEntryUpdated: () => void;
+  onEntryUpdated: (updatedEntry?: Entry) => void;
 }
 
 export const EntryDetailModal: React.FC<EntryDetailModalProps> = ({
@@ -96,14 +96,14 @@ export const EntryDetailModal: React.FC<EntryDetailModalProps> = ({
 
     setSubmittingAction(true);
     try {
-      await api.updateEntry(roomId, entry.id, {
+      const updated = await api.updateEntry(roomId, entry.id, {
         amount_paise: Math.round(amt * 100),
         description: editDescription.trim(),
         category_id: editCategoryId || undefined,
         notes: editNotes.trim() || undefined,
       });
       setIsEditing(false);
-      onEntryUpdated();
+      onEntryUpdated(updated);
     } catch (err: any) {
       setError(err.message || 'Failed to update entry');
     } finally {
@@ -115,7 +115,7 @@ export const EntryDetailModal: React.FC<EntryDetailModalProps> = ({
     setSubmittingAction(true);
     setError(null);
     try {
-      await api.performEntryCheck(roomId, entry.id, {
+      const updated = await api.performEntryCheck(roomId, entry.id, {
         action,
         comment,
       });
@@ -123,7 +123,7 @@ export const EntryDetailModal: React.FC<EntryDetailModalProps> = ({
       setQuestionText('');
       setShowAnswerInput(false);
       setAnswerText('');
-      onEntryUpdated();
+      onEntryUpdated(updated);
     } catch (err: any) {
       setError(err.message || 'Failed to submit check action');
     } finally {
@@ -197,22 +197,24 @@ export const EntryDetailModal: React.FC<EntryDetailModalProps> = ({
                   <label className="block text-[11px] text-[#8A8A92] mb-1">Amount (₹)</label>
                   <input
                     type="number"
+                    inputMode="decimal"
                     step="0.01"
                     min="0.01"
                     value={editAmountRupees}
                     onChange={(e) => setEditAmountRupees(e.target.value)}
                     required
-                    className="w-full bg-white dark:bg-[#1F1F23] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-md px-2.5 py-1.5 text-sm font-semibold tabular-nums text-[#1F1F23] dark:text-[#ECECEE]"
+                    className="w-full min-h-[44px] bg-white dark:bg-[#1F1F23] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-md px-3 py-2 text-base font-semibold tabular-nums text-[#1F1F23] dark:text-[#ECECEE]"
                   />
                 </div>
                 <div>
                   <label className="block text-[11px] text-[#8A8A92] mb-1">Description</label>
                   <input
                     type="text"
+                    inputMode="text"
                     value={editDescription}
                     onChange={(e) => setEditDescription(e.target.value)}
                     required
-                    className="w-full bg-white dark:bg-[#1F1F23] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-md px-2.5 py-1.5 text-xs text-[#1F1F23] dark:text-[#ECECEE]"
+                    className="w-full min-h-[44px] bg-white dark:bg-[#1F1F23] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-md px-3 py-2 text-base text-[#1F1F23] dark:text-[#ECECEE]"
                   />
                 </div>
                 <div>
@@ -220,7 +222,7 @@ export const EntryDetailModal: React.FC<EntryDetailModalProps> = ({
                   <select
                     value={editCategoryId}
                     onChange={(e) => setEditCategoryId(e.target.value)}
-                    className="w-full bg-white dark:bg-[#1F1F23] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-md px-2.5 py-1.5 text-xs text-[#1F1F23] dark:text-[#ECECEE]"
+                    className="w-full min-h-[44px] bg-white dark:bg-[#1F1F23] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-md px-3 py-2 text-base text-[#1F1F23] dark:text-[#ECECEE]"
                   >
                     {categories.map((c) => (
                       <option key={c.id} value={c.id}>{c.name}</option>
@@ -231,9 +233,10 @@ export const EntryDetailModal: React.FC<EntryDetailModalProps> = ({
                   <label className="block text-[11px] text-[#8A8A92] mb-1">Notes</label>
                   <input
                     type="text"
+                    inputMode="text"
                     value={editNotes}
                     onChange={(e) => setEditNotes(e.target.value)}
-                    className="w-full bg-white dark:bg-[#1F1F23] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-md px-2.5 py-1.5 text-xs text-[#1F1F23] dark:text-[#ECECEE]"
+                    className="w-full min-h-[44px] bg-white dark:bg-[#1F1F23] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-md px-3 py-2 text-base text-[#1F1F23] dark:text-[#ECECEE]"
                   />
                 </div>
                 <div className="flex justify-end gap-2 pt-1">
@@ -407,15 +410,17 @@ export const EntryDetailModal: React.FC<EntryDetailModalProps> = ({
               >
                 <input
                   type="text"
-                  placeholder="Discuss this entry (posts to timeline with reference)..."
+                  inputMode="text"
+                  enterKeyHint="send"
+                  placeholder="Discuss this entry..."
                   value={questionText}
                   onChange={(e) => setQuestionText(e.target.value)}
-                  className="flex-1 bg-[#F7F7F8] dark:bg-[#161618] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-md px-2.5 py-1.5 text-xs text-[#1F1F23] dark:text-[#ECECEE] focus:outline-hidden"
+                  className="flex-1 min-w-0 min-h-[44px] bg-[#F7F7F8] dark:bg-[#161618] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-md px-3 py-2 text-base text-[#1F1F23] dark:text-[#ECECEE] focus:outline-hidden"
                 />
                 <button
                   type="submit"
                   disabled={submittingAction || !questionText.trim()}
-                  className="px-3 py-1.5 bg-[#1F1F23] dark:bg-[#ECECEE] text-white dark:text-[#1F1F23] rounded-md text-xs font-medium hover:opacity-90 disabled:opacity-50"
+                  className="min-h-[44px] px-4 bg-[#1F1F23] dark:bg-[#ECECEE] text-white dark:text-[#1F1F23] rounded-md text-xs font-medium hover:opacity-90 disabled:opacity-50"
                 >
                   Post
                 </button>
@@ -468,7 +473,7 @@ export const EntryDetailModal: React.FC<EntryDetailModalProps> = ({
                   placeholder="e.g. Why was this ₹1,240? Did this include groceries?"
                   value={questionText}
                   onChange={(e) => setQuestionText(e.target.value)}
-                  className="w-full bg-white dark:bg-[#1F1F23] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-md p-2 text-xs text-[#1F1F23] dark:text-[#ECECEE] focus:outline-hidden"
+                  className="w-full bg-white dark:bg-[#1F1F23] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-md p-2.5 text-base text-[#1F1F23] dark:text-[#ECECEE] focus:outline-hidden"
                 />
                 <div className="flex justify-end gap-2">
                   <button
@@ -501,7 +506,7 @@ export const EntryDetailModal: React.FC<EntryDetailModalProps> = ({
                   placeholder="Provide clarity on the charge..."
                   value={answerText}
                   onChange={(e) => setAnswerText(e.target.value)}
-                  className="w-full bg-white dark:bg-[#1F1F23] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-md p-2 text-xs text-[#1F1F23] dark:text-[#ECECEE] focus:outline-hidden"
+                  className="w-full bg-white dark:bg-[#1F1F23] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-md p-2.5 text-base text-[#1F1F23] dark:text-[#ECECEE] focus:outline-hidden"
                 />
                 <div className="flex justify-end gap-2">
                   <button
@@ -531,11 +536,12 @@ export const EntryDetailModal: React.FC<EntryDetailModalProps> = ({
                 </p>
                 <input
                   type="text"
+                  inputMode="text"
                   placeholder="e.g. Duplicate entry, incorrect receipt..."
                   value={deleteReason}
                   onChange={(e) => setDeleteReason(e.target.value)}
                   required
-                  className="w-full bg-white dark:bg-[#1F1F23] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-md px-2.5 py-1.5 text-xs text-[#1F1F23] dark:text-[#ECECEE] focus:outline-hidden"
+                  className="w-full min-h-[44px] bg-white dark:bg-[#1F1F23] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-md px-3 py-2 text-base text-[#1F1F23] dark:text-[#ECECEE] focus:outline-hidden"
                 />
                 <div className="flex justify-end gap-2">
                   <button

@@ -3,7 +3,7 @@ from typing import List, Optional
 from pydantic import BaseModel
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, and_, or_, desc
+from sqlalchemy import select, and_, or_, desc, asc
 from sqlalchemy.orm import selectinload
 
 from backend.app.database import get_db
@@ -18,6 +18,19 @@ from backend.app.routers.entries import format_media_response
 from backend.app.routers.deps import get_current_user, get_room_and_membership
 
 router = APIRouter(prefix="/api/rooms/{room_id}/timeline", tags=["timeline"])
+
+def _timeline_load_options():
+    return (
+        selectinload(TimelineItem.sender),
+        selectinload(TimelineItem.media_files),
+        selectinload(TimelineItem.reply_to).selectinload(TimelineItem.sender),
+        selectinload(TimelineItem.reply_to).selectinload(TimelineItem.ref_entry),
+        selectinload(TimelineItem.ref_entry).selectinload(Entry.category),
+        selectinload(TimelineItem.ref_entry).selectinload(Entry.creator),
+        selectinload(TimelineItem.ref_entry).selectinload(Entry.receipts),
+        selectinload(TimelineItem.ref_entry).selectinload(Entry.versions),
+        selectinload(TimelineItem.ref_entry).selectinload(Entry.checks).selectinload(EntryCheck.user),
+    )
 
 def serialize_timeline_item(item: TimelineItem) -> TimelineItemResponse:
     reply_snippet = None
@@ -61,6 +74,9 @@ async def get_timeline_feed(
     limit: int = Query(default=40, ge=1, le=100),
     before_created_at: Optional[datetime] = None,
     before_id: Optional[str] = None,
+    after_item_id: Optional[str] = None,
+    after_created_at: Optional[datetime] = None,
+    after_id: Optional[str] = None,
     filter_mode: Optional[str] = Query(default="ALL", alias="filter"),
     room_and_member = Depends(get_room_and_membership),
     db: AsyncSession = Depends(get_db)
@@ -70,17 +86,7 @@ async def get_timeline_feed(
     query = (
         select(TimelineItem)
         .where(TimelineItem.room_id == room.id)
-        .options(
-            selectinload(TimelineItem.sender),
-            selectinload(TimelineItem.media_files),
-            selectinload(TimelineItem.reply_to).selectinload(TimelineItem.sender),
-            selectinload(TimelineItem.reply_to).selectinload(TimelineItem.ref_entry),
-            selectinload(TimelineItem.ref_entry).selectinload(Entry.category),
-            selectinload(TimelineItem.ref_entry).selectinload(Entry.creator),
-            selectinload(TimelineItem.ref_entry).selectinload(Entry.receipts),
-            selectinload(TimelineItem.ref_entry).selectinload(Entry.versions),
-            selectinload(TimelineItem.ref_entry).selectinload(Entry.checks).selectinload(EntryCheck.user)
-        )
+        .options(*_timeline_load_options())
     )
 
     # Filter chips: ALL · ENTRIES · NEEDS_REPLY
@@ -91,6 +97,38 @@ async def get_timeline_feed(
         query = query.join(Entry, Entry.id == TimelineItem.ref_entry_id).where(
             TimelineItem.kind == TimelineItemKind.ENTRY,
             Entry.status == EntryStatus.QUESTION
+        )
+
+    # Incremental polling for items newer than the last seen item
+    if after_item_id:
+        ref_row = (
+            await db.execute(
+                select(TimelineItem.created_at, TimelineItem.id).where(
+                    TimelineItem.id == after_item_id,
+                    TimelineItem.room_id == room.id
+                )
+            )
+        ).first()
+        if ref_row:
+            after_created_at, after_id = ref_row[0], ref_row[1]
+
+    if after_created_at is not None and after_id is not None:
+        query = query.where(
+            or_(
+                TimelineItem.created_at > after_created_at,
+                and_(
+                    TimelineItem.created_at == after_created_at,
+                    TimelineItem.id > after_id
+                )
+            )
+        ).order_by(asc(TimelineItem.created_at), asc(TimelineItem.id)).limit(limit)
+        result = await db.execute(query)
+        newer_items = result.scalars().all()
+        return TimelineFeedResponse(
+            items=[serialize_timeline_item(it) for it in newer_items],
+            has_more=False,
+            next_cursor_created_at=None,
+            next_cursor_id=None
         )
 
     # Keyset cursor pagination (fetching older items)
@@ -131,6 +169,23 @@ async def get_timeline_feed(
         next_cursor_id=next_cursor_id
     )
 
+@router.get("/items/{item_id}", response_model=TimelineItemResponse)
+async def get_timeline_item(
+    item_id: str,
+    room_and_member = Depends(get_room_and_membership),
+    db: AsyncSession = Depends(get_db)
+):
+    room, member = room_and_member
+    stmt = (
+        select(TimelineItem)
+        .where(TimelineItem.id == item_id, TimelineItem.room_id == room.id)
+        .options(*_timeline_load_options())
+    )
+    item = (await db.execute(stmt)).scalar_one_or_none()
+    if not item:
+        raise HTTPException(status_code=404, detail="Timeline item not found")
+    return serialize_timeline_item(item)
+
 class SendTimelineMessageRequest(BaseModel):
     message_text: Optional[str] = None
     reply_to_item_id: Optional[str] = None
@@ -152,13 +207,7 @@ async def post_timeline_message(
         stmt_dup = select(TimelineItem).where(
             TimelineItem.room_id == room.id,
             TimelineItem.idempotency_key == data.idempotency_key
-        ).options(
-            selectinload(TimelineItem.sender),
-            selectinload(TimelineItem.media_files),
-            selectinload(TimelineItem.reply_to).selectinload(TimelineItem.sender),
-            selectinload(TimelineItem.reply_to).selectinload(TimelineItem.ref_entry),
-            selectinload(TimelineItem.ref_entry)
-        )
+        ).options(*_timeline_load_options())
         existing = (await db.execute(stmt_dup)).scalar_one_or_none()
         if existing:
             return serialize_timeline_item(existing)
@@ -213,13 +262,7 @@ async def post_timeline_message(
     stmt_reload = (
         select(TimelineItem)
         .where(TimelineItem.id == item.id)
-        .options(
-            selectinload(TimelineItem.sender),
-            selectinload(TimelineItem.media_files),
-            selectinload(TimelineItem.reply_to).selectinload(TimelineItem.sender),
-            selectinload(TimelineItem.reply_to).selectinload(TimelineItem.ref_entry),
-            selectinload(TimelineItem.ref_entry)
-        )
+        .options(*_timeline_load_options())
     )
     reloaded = (await db.execute(stmt_reload)).scalar_one()
     return serialize_timeline_item(reloaded)
@@ -250,7 +293,8 @@ async def mark_timeline_seen(
     from backend.app.routers.chat import manager
     await manager.broadcast(room.id, {
         "type": "READ_UPDATE",
-        "user_id": user.id
+        "user_id": user.id,
+        "seen_at": now.isoformat()
     })
 
     return {"message": "Timeline marked as seen", "count": len(unseen_items)}

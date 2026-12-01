@@ -86,7 +86,7 @@ async def test_timeline_stream_and_idempotency(client):
     assert res_e.status_code == 201
     entry_id = res_e.json()["id"]
 
-    # 4. Fetch timeline feed
+    # 4. Fetch timeline feed (includes initial "{name} joined" SYSTEM line)
     res_feed = await client.get(
         f"/api/rooms/{room_id}/timeline",
         cookies={"room_session": c_cookie}
@@ -94,10 +94,12 @@ async def test_timeline_stream_and_idempotency(client):
     assert res_feed.status_code == 200
     feed = res_feed.json()
     items = feed["items"]
-    assert len(items) == 2
-    assert items[0]["kind"] == "MESSAGE"
-    assert items[1]["kind"] == "ENTRY"
-    assert items[1]["ref_entry"]["amount_paise"] == 250000
+    assert len(items) == 3
+    assert items[0]["kind"] == "SYSTEM"
+    assert items[0]["body"] == "Sam Checker joined"
+    assert items[1]["kind"] == "MESSAGE"
+    assert items[2]["kind"] == "ENTRY"
+    assert items[2]["ref_entry"]["amount_paise"] == 250000
 
     # 5. Checker asks question -> Creates SYSTEM timeline item
     res_q = await client.post(
@@ -113,9 +115,27 @@ async def test_timeline_stream_and_idempotency(client):
         cookies={"room_session": m_cookie}
     )
     items_after_q = res_feed_after_q.json()["items"]
-    assert len(items_after_q) == 3
-    assert items_after_q[2]["kind"] == "SYSTEM"
-    assert "asked a question" in items_after_q[2]["body"]
+    assert len(items_after_q) == 4
+    assert items_after_q[3]["kind"] == "SYSTEM"
+    assert "asked a question" in items_after_q[3]["body"]
+
+    # Verify incremental single-item fetch and after_item_id polling
+    last_id = items_after_q[1]["id"]  # MESSAGE item
+    res_single = await client.get(
+        f"/api/rooms/{room_id}/timeline/items/{last_id}",
+        cookies={"room_session": m_cookie}
+    )
+    assert res_single.status_code == 200
+    assert res_single.json()["id"] == last_id
+
+    res_newer = await client.get(
+        f"/api/rooms/{room_id}/timeline?after_item_id={last_id}",
+        cookies={"room_session": m_cookie}
+    )
+    assert res_newer.status_code == 200
+    newer_items = res_newer.json()["items"]
+    assert len(newer_items) == 2
+    assert [it["id"] for it in newer_items] == [items_after_q[2]["id"], items_after_q[3]["id"]]
 
     # 7. Test Seen endpoint
     res_seen = await client.post(
@@ -129,8 +149,8 @@ async def test_timeline_stream_and_idempotency(client):
         f"/api/rooms/{room_id}/timeline",
         cookies={"room_session": m_cookie}
     )
-    first_item = res_feed_seen.json()["items"][0]
-    assert first_item["seen_at"] is not None
+    first_msg = res_feed_seen.json()["items"][1]
+    assert first_msg["seen_at"] is not None
 
 @pytest.mark.asyncio
 async def test_timeline_keyset_pagination_and_filters(client):
@@ -158,7 +178,7 @@ async def test_timeline_keyset_pagination_and_filters(client):
     assert p1["next_cursor_created_at"] is not None
     assert p1["next_cursor_id"] is not None
 
-    # Fetch older page using cursor
+    # Fetch older page using cursor (2 remaining messages + 1 joined SYSTEM item = 3)
     cursor_time = p1["next_cursor_created_at"]
     cursor_id = p1["next_cursor_id"]
     res_page2 = await client.get(
@@ -167,5 +187,5 @@ async def test_timeline_keyset_pagination_and_filters(client):
     )
     assert res_page2.status_code == 200
     p2 = res_page2.json()
-    assert len(p2["items"]) == 2
+    assert len(p2["items"]) == 3
     assert p2["has_more"] is False

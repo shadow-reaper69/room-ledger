@@ -1,8 +1,9 @@
 from datetime import datetime, date, timedelta, timezone
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
+from backend.app.config import settings
 from backend.app.database import get_db
 from backend.app.models.user import User
 from backend.app.models.room import Room, RoomMember, Category, RoomRole
@@ -15,6 +16,8 @@ router = APIRouter(prefix="/api/dev", tags=["dev"])
 
 @router.post("/seed")
 async def seed_dev_data(db: AsyncSession = Depends(get_db)):
+    if settings.is_production:
+        raise HTTPException(status_code=404, detail="Not found")
     """
     Development-only seeder that sets up a production-realistic Room:
     - Manager: alex@room.local / Password123!

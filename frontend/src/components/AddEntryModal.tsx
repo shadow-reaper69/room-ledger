@@ -105,12 +105,14 @@ export const AddEntryModal: React.FC<AddEntryModalProps> = ({
           <h2 className="text-sm font-semibold text-[#1F1F23] dark:text-[#ECECEE]">
             Add New Entry
           </h2>
-          <button
-            onClick={onClose}
-            className="p-1 rounded-md text-[#8A8A92] hover:text-[#1F1F23] dark:hover:text-[#ECECEE]"
-          >
-            <X className="w-4 h-4" />
-          </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close modal"
+              className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-md text-[#8A8A92] hover:text-[#1F1F23] dark:hover:text-[#ECECEE]"
+            >
+              <X className="w-4 h-4" />
+            </button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
@@ -158,14 +160,16 @@ export const AddEntryModal: React.FC<AddEntryModalProps> = ({
               </span>
               <input
                 type="number"
+                inputMode="decimal"
                 step="0.01"
                 min="0.01"
+                enterKeyHint="next"
                 placeholder="0.00"
                 value={amountRupees}
                 onChange={(e) => setAmountRupees(e.target.value)}
                 autoFocus
                 required
-                className="w-full bg-[#F7F7F8] dark:bg-[#161618] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-lg pl-8 pr-3 py-2 text-base font-semibold tabular-nums text-[#1F1F23] dark:text-[#ECECEE] focus:outline-hidden focus:border-[#1F1F23] dark:focus:border-[#ECECEE]"
+                className="w-full min-h-[44px] bg-[#F7F7F8] dark:bg-[#161618] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-lg pl-8 pr-3 py-2 text-base font-semibold tabular-nums text-[#1F1F23] dark:text-[#ECECEE] focus:outline-hidden focus:border-[#1F1F23] dark:focus:border-[#ECECEE]"
               />
             </div>
           </div>
@@ -177,11 +181,13 @@ export const AddEntryModal: React.FC<AddEntryModalProps> = ({
             </label>
             <input
               type="text"
+              inputMode="text"
+              enterKeyHint="next"
               placeholder="e.g. Groceries at Nature's Basket"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               required
-              className="w-full bg-[#F7F7F8] dark:bg-[#161618] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-lg px-3 py-2 text-xs sm:text-sm text-[#1F1F23] dark:text-[#ECECEE] focus:outline-hidden focus:border-[#1F1F23] dark:focus:border-[#ECECEE]"
+              className="w-full min-h-[44px] bg-[#F7F7F8] dark:bg-[#161618] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-lg px-3 py-2 text-base text-[#1F1F23] dark:text-[#ECECEE] focus:outline-hidden focus:border-[#1F1F23] dark:focus:border-[#ECECEE]"
             />
           </div>
 
@@ -194,7 +200,7 @@ export const AddEntryModal: React.FC<AddEntryModalProps> = ({
               <select
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
-                className="w-full bg-[#F7F7F8] dark:bg-[#161618] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-lg px-2.5 py-2 text-xs text-[#1F1F23] dark:text-[#ECECEE] focus:outline-hidden"
+                className="w-full min-h-[44px] bg-[#F7F7F8] dark:bg-[#161618] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-lg px-2.5 py-2 text-base text-[#1F1F23] dark:text-[#ECECEE] focus:outline-hidden"
               >
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -213,7 +219,7 @@ export const AddEntryModal: React.FC<AddEntryModalProps> = ({
                 value={entryDate}
                 onChange={(e) => setEntryDate(e.target.value)}
                 required
-                className="w-full bg-[#F7F7F8] dark:bg-[#161618] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-lg px-2.5 py-2 text-xs text-[#1F1F23] dark:text-[#ECECEE] focus:outline-hidden"
+                className="w-full min-h-[44px] bg-[#F7F7F8] dark:bg-[#161618] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-lg px-2.5 py-2 text-base text-[#1F1F23] dark:text-[#ECECEE] focus:outline-hidden"
               />
             </div>
           </div>
@@ -225,10 +231,12 @@ export const AddEntryModal: React.FC<AddEntryModalProps> = ({
             </label>
             <input
               type="text"
+              inputMode="text"
+              enterKeyHint="done"
               placeholder="Add details, who paid, splitting note..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full bg-[#F7F7F8] dark:bg-[#161618] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-lg px-3 py-2 text-xs text-[#1F1F23] dark:text-[#ECECEE] focus:outline-hidden focus:border-[#1F1F23] dark:focus:border-[#ECECEE]"
+              className="w-full min-h-[44px] bg-[#F7F7F8] dark:bg-[#161618] border border-[#E2E2E5] dark:border-[#2A2A2E] rounded-lg px-3 py-2 text-base text-[#1F1F23] dark:text-[#ECECEE] focus:outline-hidden focus:border-[#1F1F23] dark:focus:border-[#ECECEE]"
             />
           </div>
 
@@ -280,14 +288,14 @@ export const AddEntryModal: React.FC<AddEntryModalProps> = ({
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="px-3.5 py-2 text-xs font-medium text-[#8A8A92] hover:text-[#1F1F23] dark:hover:text-[#ECECEE]"
+              className="min-h-[44px] px-4 py-2 text-xs font-medium text-[#8A8A92] hover:text-[#1F1F23] dark:hover:text-[#ECECEE]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-2 text-xs font-medium bg-[#1F1F23] dark:bg-[#ECECEE] text-white dark:text-[#1F1F23] rounded-lg hover:opacity-90 disabled:opacity-50 transition-opacity"
+              className="min-h-[44px] px-5 py-2 text-xs font-medium bg-[#1F1F23] dark:bg-[#ECECEE] text-white dark:text-[#1F1F23] rounded-lg hover:opacity-90 disabled:opacity-50 transition-opacity"
             >
               {submitting ? 'Saving...' : 'Save Entry'}
             </button>

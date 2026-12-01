@@ -152,6 +152,7 @@ export interface RoomInvite {
   expires_at: string;
   is_expired: boolean;
   used_at: string | null;
+  revoked_at?: string | null;
   invite_url: string;
 }
 
@@ -161,6 +162,8 @@ export interface InviteDetails {
   role: RoomRole;
   expires_at: string;
   is_valid: boolean;
+  status?: string;
+  reason?: string | null;
 }
 
 export interface MessageReplySummary {

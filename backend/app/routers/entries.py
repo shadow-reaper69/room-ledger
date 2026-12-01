@@ -237,6 +237,14 @@ async def create_entry(
 
     await db.commit()
 
+    from backend.app.routers.chat import manager
+    await manager.broadcast(room.id, {
+        "type": "TIMELINE_UPDATE",
+        "item_id": timeline_entry.id,
+        "kind": "ENTRY",
+        "entry_id": entry.id
+    })
+
     # Reload entry
     stmt_reload = (
         select(Entry)
@@ -355,21 +363,23 @@ async def edit_entry(
         entry_id=entry.id
     )
 
-    db.add(TimelineItem(
+    sys_item = TimelineItem(
         room_id=room.id,
         kind=TimelineItemKind.SYSTEM,
         sender_id=user.id,
         ref_entry_id=entry.id,
         body=f"Entry edited by {user.full_name}, back to New"
-    ))
+    )
+    db.add(sys_item)
 
     await db.commit()
 
     from backend.app.routers.chat import manager
     await manager.broadcast(room.id, {
         "type": "TIMELINE_UPDATE",
-        "item_id": entry.id,
-        "kind": "SYSTEM"
+        "item_id": sys_item.id,
+        "kind": "SYSTEM",
+        "entry_id": entry.id
     })
 
     # Query versions count directly and reload entry
@@ -431,21 +441,23 @@ async def delete_entry(
         entry_id=entry.id
     )
 
-    db.add(TimelineItem(
+    sys_item = TimelineItem(
         room_id=room.id,
         kind=TimelineItemKind.SYSTEM,
         sender_id=user.id,
         ref_entry_id=entry.id,
         body=f"Removed by Manager: {data.reason.strip()}"
-    ))
+    )
+    db.add(sys_item)
 
     await db.commit()
 
     from backend.app.routers.chat import manager
     await manager.broadcast(room.id, {
         "type": "TIMELINE_UPDATE",
-        "item_id": entry.id,
-        "kind": "SYSTEM"
+        "item_id": sys_item.id,
+        "kind": "SYSTEM",
+        "entry_id": entry.id
     })
 
     resp = EntryResponse.model_validate(entry)
@@ -525,13 +537,14 @@ async def perform_entry_check(
         entry_id=entry.id
     )
 
-    db.add(TimelineItem(
+    sys_item = TimelineItem(
         room_id=room.id,
         kind=TimelineItemKind.SYSTEM,
         sender_id=user.id,
         ref_entry_id=entry.id,
         body=event_desc
-    ))
+    )
+    db.add(sys_item)
 
     # Notify other member
     stmt_other = select(RoomMember).where(
@@ -554,8 +567,9 @@ async def perform_entry_check(
     from backend.app.routers.chat import manager
     await manager.broadcast(room.id, {
         "type": "TIMELINE_UPDATE",
-        "item_id": entry.id,
-        "kind": "SYSTEM"
+        "item_id": sys_item.id,
+        "kind": "SYSTEM",
+        "entry_id": entry.id
     })
 
     # Reload entry
