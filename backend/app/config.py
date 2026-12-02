@@ -1,17 +1,40 @@
 import os
 from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_SECRET_KEY = "room-super-secret-production-quality-key-2026"
 
+def normalize_database_url(raw_url: str) -> str:
+    url = raw_url.strip()
+    if url.startswith("postgres://"):
+        url = url.replace("postgres://", "postgresql+asyncpg://", 1)
+    elif url.startswith("postgresql://") and not url.startswith("postgresql+asyncpg://"):
+        url = url.replace("postgresql://", "postgresql+asyncpg://", 1)
+
+    # asyncpg expects ssl=require rather than libpq's sslmode=require
+    if url.startswith("postgresql+asyncpg://"):
+        parsed = urlparse(url)
+        if parsed.query:
+            params = []
+            for k, v in parse_qsl(parsed.query, keep_blank_values=True):
+                if k == "sslmode":
+                    if v in ("require", "verify-ca", "verify-full"):
+                        params.append(("ssl", "require"))
+                    elif v == "disable":
+                        params.append(("ssl", "disable"))
+                elif k in ("pgbouncer", "connection_limit"):
+                    continue
+                else:
+                    params.append((k, v))
+            url = urlunparse(parsed._replace(query=urlencode(params)))
+    return url
+
 def get_database_url() -> str:
     raw_url = os.getenv("DATABASE_URL", f"sqlite+aiosqlite:///{BASE_DIR}/room.db")
-    if raw_url.startswith("postgres://"):
-        return raw_url.replace("postgres://", "postgresql+asyncpg://", 1)
-    if raw_url.startswith("postgresql://") and not raw_url.startswith("postgresql+asyncpg://"):
-        return raw_url.replace("postgresql://", "postgresql+asyncpg://", 1)
-    return raw_url
+    return normalize_database_url(raw_url)
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "Room"
@@ -38,6 +61,11 @@ class Settings(BaseSettings):
     FRONTEND_DIST_DIR: Path = BASE_DIR.parent / "frontend" / "dist"
 
     model_config = SettingsConfigDict(env_file=".env", extra="allow")
+
+    @field_validator("DATABASE_URL", mode="before")
+    @classmethod
+    def _normalize_db_url(cls, v: str) -> str:
+        return normalize_database_url(v)
 
     @property
     def is_production(self) -> bool:
