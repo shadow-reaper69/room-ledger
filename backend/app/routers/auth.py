@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Request
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, func
+from sqlalchemy.exc import IntegrityError
 from backend.app.database import get_db
 from backend.app.config import settings
 from backend.app.models.user import User
@@ -16,7 +17,8 @@ async def register(
     response: Response,
     db: AsyncSession = Depends(get_db)
 ):
-    stmt = select(User).where(User.email == data.email.lower().strip())
+    normalized_email = data.email.lower().strip()
+    stmt = select(User).where(func.lower(User.email) == normalized_email)
     existing = (await db.execute(stmt)).scalar_one_or_none()
     if existing:
         raise HTTPException(
@@ -25,12 +27,19 @@ async def register(
         )
 
     user = User(
-        email=data.email.lower().strip(),
+        email=normalized_email,
         hashed_password=hash_password(data.password),
         full_name=data.full_name.strip()
     )
     db.add(user)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="An account with this email already exists"
+        )
     await db.refresh(user)
 
     token = create_access_token({"sub": user.id})
@@ -50,7 +59,8 @@ async def login(
     response: Response,
     db: AsyncSession = Depends(get_db)
 ):
-    stmt = select(User).where(User.email == data.email.lower().strip())
+    normalized_email = data.email.lower().strip()
+    stmt = select(User).where(func.lower(User.email) == normalized_email)
     user = (await db.execute(stmt)).scalar_one_or_none()
     if not user or not verify_password(data.password, user.hashed_password):
         raise HTTPException(

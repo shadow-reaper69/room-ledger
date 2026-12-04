@@ -253,14 +253,38 @@ async def test_invite_error_states_and_concurrency_guard(client):
 
 @pytest.mark.asyncio
 async def test_dev_seed_disabled_and_secret_key_enforced_in_production(client, monkeypatch):
-    """/api/dev/seed returns 404 when ENV=production, and default SECRET_KEY refuses to start."""
+    """/api/dev/seed returns 404 when ENV=production, and default SECRET_KEY or SQLite refuses to start."""
     # Refuses to start with default SECRET_KEY in production
-    bad_cfg = Settings(ENV="production", SECRET_KEY=DEFAULT_SECRET_KEY)
+    bad_cfg = Settings(
+        ENV="production",
+        SECRET_KEY=DEFAULT_SECRET_KEY,
+        DATABASE_URL="postgresql://user:pass@aws-1-ap-southeast-2.pooler.supabase.com:6543/postgres?sslmode=require",
+    )
     with pytest.raises(RuntimeError, match="SECRET_KEY"):
         create_app(bad_cfg)
 
-    # Starts cleanly with custom SECRET_KEY in production and dev router is not mounted (404)
-    prod_cfg = Settings(ENV="production", SECRET_KEY="a-very-secure-production-secret-key-xyz")
+    # Refuses to start with SQLite in production (ephemeral container disks wipe SQLite data)
+    sqlite_prod_cfg = Settings(
+        ENV="production",
+        SECRET_KEY="a-very-secure-production-secret-key-xyz",
+        DATABASE_URL="sqlite+aiosqlite:///room.db",
+    )
+    with pytest.raises(RuntimeError, match="SQLite"):
+        create_app(sqlite_prod_cfg)
+
+    # Normalizes unencoded '@' in password and sslmode=require cleanly
+    from backend.app.config import normalize_database_url
+    normalized = normalize_database_url(
+        "postgresql://postgres.ref:my@pass@aws-1-ap-southeast-2.pooler.supabase.com:6543/postgres?sslmode=require&pgbouncer=true"
+    )
+    assert normalized == "postgresql+asyncpg://postgres.ref:my%40pass@aws-1-ap-southeast-2.pooler.supabase.com:6543/postgres?ssl=require"
+
+    # Starts cleanly with custom SECRET_KEY and Postgres DATABASE_URL in production and dev router is not mounted (404)
+    prod_cfg = Settings(
+        ENV="production",
+        SECRET_KEY="a-very-secure-production-secret-key-xyz",
+        DATABASE_URL="postgresql://user:pass@aws-1-ap-southeast-2.pooler.supabase.com:6543/postgres?sslmode=require",
+    )
     prod_app = create_app(prod_cfg)
     assert not any(getattr(r, "path", "").startswith("/api/dev") for r in prod_app.routes)
 

@@ -1,4 +1,6 @@
 from contextlib import asynccontextmanager
+import logging
+from urllib.parse import urlparse
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -9,6 +11,8 @@ from backend.app.config import settings, validate_production_settings, Settings
 from backend.app.database import engine, Base
 import backend.app.models  # Ensure all models are registered
 from backend.app.routers import auth, rooms, entries, media, chat, reports, dev, timeline
+
+logger = logging.getLogger("room.startup")
 
 async def ensure_schema_migrations(conn) -> None:
     """Safely apply idempotent column/constraint additions to existing DBs."""
@@ -32,6 +36,9 @@ async def ensure_schema_migrations(conn) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     validate_production_settings(settings)
+    parsed_db = urlparse(settings.DATABASE_URL)
+    db_target = parsed_db.hostname or ("sqlite" if "sqlite" in settings.DATABASE_URL else "unknown")
+    logger.warning("Starting Room (%s) connected to database host: %s", settings.ENV, db_target)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
         await ensure_schema_migrations(conn)
